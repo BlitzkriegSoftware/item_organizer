@@ -12,7 +12,7 @@ class AppLogger:
 
     Stack_Recurse_Depth: int = 2
 
-    Log_Field_Prefix: str = "bls_"
+    Log_Field_Prefix: str = "pqe_"
 
     # Docker / Container logging configuration for JSON output to stdout
     LOGGING_CONFIG = {
