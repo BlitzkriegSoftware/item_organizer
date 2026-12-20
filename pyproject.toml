@@ -1,18 +1,20 @@
 [project]
 name = "item-organizer"
-version = "0.1.0"
+version = "0.2.0"
 description = "A simple backlog and assignment tool"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
+license = "LGPL-3.0-or-later"
+license-files = ["LICEN[CS]E*"] # Optional: includes your license file in the build
 dependencies = [
     "bcrypt>=5.0.0",
     "cryptography>=50.0.1",
     "cryptography-fernet>=0.1.0",
     "encryption>=0.0.1",
     "fastapi[standard]>=0.141.1",
+    "justhtml>=3.13.0",
     "markdown>=3.11",
-    "psycopg2>=2.9.12",
-    "psycopg2-binary>=2.9.12",
+    "psycopg[binary]>=3.2.0",
     "pydantic>=2.13.5",
     "pygments>=2.21.0",
     "pyjwt>=2.15.0",

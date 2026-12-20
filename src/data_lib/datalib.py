@@ -1,10 +1,11 @@
 import os
-import psycopg2
+import psycopg3
 from functools import cache
 from typing import Any
-from psycopg2.extras import RealDictCursor, RealDictRow
+from psycopg3.extras import RealDictCursor, RealDictRow
 from varname import nameof
 
+from app_exceptions.configuration_exception import ConfigurationException
 from app_exceptions.db_exception import DatabaseException
 from src.app_logger.applogger import AppLogger
 
@@ -19,6 +20,8 @@ class DataLib:
     ENV_VAR_PASSWORD: str = "PGPASSWORD"
     ENV_VAR_HOST: str = "IOR_HOST"
     ENV_VAR_PORT: str = "IOR_DB_PORT"
+
+    PREFIX_SQL: str = "postgresql+psycopg://"
 
     DEFAULT_CONNECTION_TIMEOUT_SECONDS: int = 3
 
@@ -45,13 +48,21 @@ class DataLib:
     @staticmethod
     def connection_string(connection_timeout: int = DEFAULT_CONNECTION_TIMEOUT_SECONDS):
         config = DataLib.connection_config()
-        cs = f"postgresql://{config[DataLib.ENV_VAR_USER]}:{config[DataLib.ENV_VAR_PASSWORD]}@{config[DataLib.ENV_VAR_HOST]}:{config[DataLib.ENV_VAR_PORT]}/{config[DataLib.ENV_VAR_DB]}?connect_timeout={connection_timeout}"
+        cs = f"{DataLib.PREFIX_SQL}{config[DataLib.ENV_VAR_USER]}:{config[DataLib.ENV_VAR_PASSWORD]}@{config[DataLib.ENV_VAR_HOST]}:{config[DataLib.ENV_VAR_PORT]}/{config[DataLib.ENV_VAR_DB]}?connect_timeout={connection_timeout}"
         return cs
+
+    @cache
+    @staticmethod
+    def schema_get() -> str:
+        IOR_SCHEMA = os.getenv("IOR_SCHEMA", "")  # noqa: F821
+        if not IOR_SCHEMA:  # pragma: no cover
+            raise ConfigurationException("missing", "IOR_SCHEMA")
+        return IOR_SCHEMA
 
     @staticmethod
     def connection_make(
         connect_timeout_seconds: int = DEFAULT_CONNECTION_TIMEOUT_SECONDS,
-    ) -> psycopg2.extensions.connection | None:
+    ) -> psycopg3.extensions.connection | None:
         """
         For the containers environment variables creates
         a connection to the DATABASE (exclusive of the schema)
@@ -60,11 +71,11 @@ class DataLib:
             connect_timeout_seconds: seconds to allow to connect
 
         Returns:
-            psycopg2.extensions.connection | None: connection
+            psycopg3.extensions.connection | None: connection
         """
         cs = DataLib.connection_string(connect_timeout_seconds)
         try:
-            conn = psycopg2.connect(cs)
+            conn = psycopg3.connect(cs)
             conn.autocommit = False
         except Exception as ex:  # pragma: no cover
             AppLogger.log_exception(
@@ -87,13 +98,13 @@ class DataLib:
             return False
 
     @staticmethod
-    def connection_close(conn: psycopg2.extensions.connection | None):
+    def connection_close(conn: psycopg3.extensions.connection | None):
         """
         Safely close a connection
         Sets it to None
 
         Args:
-            conn (psycopg2.extensions.connection | None): connection
+            conn (psycopg3.extensions.connection | None): connection
         """
         if conn:
             conn.close()
@@ -102,7 +113,7 @@ class DataLib:
 
     @staticmethod
     def query_execute(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         query: str,
     ) -> bool:
         """
@@ -112,7 +123,7 @@ class DataLib:
         Important: Objects should contain Schema info!
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             query (str): query with must be a valid SQL
 
         Returns:
@@ -149,7 +160,7 @@ class DataLib:
         Important: Objects should contain Schema info!
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             query (str): query with must be a valid SQL
 
         Returns:
@@ -180,7 +191,7 @@ class DataLib:
 
     @staticmethod
     def query_return_dict(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         query: str,
     ) -> list[RealDictRow] | None:
         """
@@ -191,7 +202,7 @@ class DataLib:
         Important: Objects should contain Schema info!
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             query (str): select query
 
         Returns:
@@ -298,7 +309,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_execute(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         procedure_name: str,
         args: tuple,
         schema: str = "public",
@@ -308,7 +319,7 @@ class DataLib:
         Rollsback on failure
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             procedure_name (str): stored procedure name w. schema
             args (tuple): args list
             schema (str): schema
@@ -373,7 +384,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_query(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         procedure_name: str,
         args: tuple,
         schema: str,
@@ -382,7 +393,7 @@ class DataLib:
         execute stored procedure returning rows
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             procedure_name (str): stored procedure name
             args (tuple): args list
             schema (str): schema
@@ -408,7 +419,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_args_list(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         procedure_name: str,
         schema: str,
     ) -> str | None:
@@ -443,7 +454,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_drop(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         procedure_name,
         schema: str,
     ) -> bool:
@@ -458,7 +469,7 @@ class DataLib:
 
     @staticmethod
     def table_exists(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         table: str,
         schema: str = "public",
     ) -> bool:
@@ -466,7 +477,7 @@ class DataLib:
         _summary_
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             table (str): table name
             schema (str): schema
 
@@ -482,7 +493,7 @@ class DataLib:
 
     @staticmethod
     def table_create(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         table: str,
         columns: list[str],
         schema: str = "public",
@@ -491,7 +502,7 @@ class DataLib:
         Creates a table for testing
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             table (str): table name
             columns (list[str]): array of column definitions
             schema (str): (default: public)
@@ -520,7 +531,7 @@ class DataLib:
 
     @staticmethod
     def table_drop(
-        conn: psycopg2.extensions.connection,
+        conn: psycopg3.extensions.connection,
         table: str,
         schema: str = "public",
     ) -> bool:
@@ -528,7 +539,7 @@ class DataLib:
         Drop a table if it exists
 
         Args:
-            conn (psycopg2.extensions.connection): connection
+            conn (psycopg3.extensions.connection): connection
             table (str): table name
             schema (str, optional): Defaults to "public".
 
