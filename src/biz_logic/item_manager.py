@@ -9,7 +9,6 @@ from biz_logic.model_attachment import AttachmentModel
 from biz_logic.model_history import HistoryModel
 from biz_logic.model_relation import RelationModel
 from data_lib.datalib import DataLib
-from psycopg3.extras import RealDictRow
 
 
 class ItemManager:

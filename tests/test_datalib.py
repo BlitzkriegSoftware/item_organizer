@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import psycopg
 import pytest
 from faker import Faker
 from varname import nameof
@@ -170,6 +171,8 @@ class TestDataLib:
     def test_connection_string(self):
         cs = DataLib.connection_string(5)
         assert cs is not None
+        config = psycopg.conninfo.conninfo_to_dict(cs)
+        assert config["connect_timeout"] == "5"
         print(cs)
 
     def test_has_no_rows(self):

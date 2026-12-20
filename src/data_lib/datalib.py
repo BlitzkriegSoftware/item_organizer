@@ -1,8 +1,8 @@
 import os
-import psycopg3
+import psycopg
 from functools import cache
 from typing import Any
-from psycopg3.extras import RealDictCursor, RealDictRow
+from psycopg.rows import DictRow, dict_row
 from varname import nameof
 
 from app_exceptions.configuration_exception import ConfigurationException
@@ -20,8 +20,6 @@ class DataLib:
     ENV_VAR_PASSWORD: str = "PGPASSWORD"
     ENV_VAR_HOST: str = "IOR_HOST"
     ENV_VAR_PORT: str = "IOR_DB_PORT"
-
-    PREFIX_SQL: str = "postgresql+psycopg://"
 
     DEFAULT_CONNECTION_TIMEOUT_SECONDS: int = 3
 
@@ -48,8 +46,14 @@ class DataLib:
     @staticmethod
     def connection_string(connection_timeout: int = DEFAULT_CONNECTION_TIMEOUT_SECONDS):
         config = DataLib.connection_config()
-        cs = f"{DataLib.PREFIX_SQL}{config[DataLib.ENV_VAR_USER]}:{config[DataLib.ENV_VAR_PASSWORD]}@{config[DataLib.ENV_VAR_HOST]}:{config[DataLib.ENV_VAR_PORT]}/{config[DataLib.ENV_VAR_DB]}?connect_timeout={connection_timeout}"
-        return cs
+        return psycopg.conninfo.make_conninfo(
+            dbname=config[DataLib.ENV_VAR_DB],
+            user=config[DataLib.ENV_VAR_USER],
+            password=config[DataLib.ENV_VAR_PASSWORD],
+            host=config[DataLib.ENV_VAR_HOST],
+            port=config[DataLib.ENV_VAR_PORT],
+            connect_timeout=connection_timeout,
+        )
 
     @cache
     @staticmethod
@@ -62,7 +66,7 @@ class DataLib:
     @staticmethod
     def connection_make(
         connect_timeout_seconds: int = DEFAULT_CONNECTION_TIMEOUT_SECONDS,
-    ) -> psycopg3.extensions.connection | None:
+    ) -> psycopg.extensions.connection | None:
         """
         For the containers environment variables creates
         a connection to the DATABASE (exclusive of the schema)
@@ -71,11 +75,11 @@ class DataLib:
             connect_timeout_seconds: seconds to allow to connect
 
         Returns:
-            psycopg3.extensions.connection | None: connection
+            psycopg.extensions.connection | None: connection
         """
         cs = DataLib.connection_string(connect_timeout_seconds)
         try:
-            conn = psycopg3.connect(cs)
+            conn = psycopg.connect(cs)
             conn.autocommit = False
         except Exception as ex:  # pragma: no cover
             AppLogger.log_exception(
@@ -98,13 +102,13 @@ class DataLib:
             return False
 
     @staticmethod
-    def connection_close(conn: psycopg3.extensions.connection | None):
+    def connection_close(conn: psycopg.extensions.connection | None):
         """
         Safely close a connection
         Sets it to None
 
         Args:
-            conn (psycopg3.extensions.connection | None): connection
+            conn (psycopg.extensions.connection | None): connection
         """
         if conn:
             conn.close()
@@ -113,7 +117,7 @@ class DataLib:
 
     @staticmethod
     def query_execute(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         query: str,
     ) -> bool:
         """
@@ -123,7 +127,7 @@ class DataLib:
         Important: Objects should contain Schema info!
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             query (str): query with must be a valid SQL
 
         Returns:
@@ -160,7 +164,7 @@ class DataLib:
         Important: Objects should contain Schema info!
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             query (str): query with must be a valid SQL
 
         Returns:
@@ -191,9 +195,9 @@ class DataLib:
 
     @staticmethod
     def query_return_dict(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         query: str,
-    ) -> list[RealDictRow] | None:
+    ) -> list[DictRow] | None:
         """
         Does a query that returns rows, and formats each row
         as a `dict` of column w. values.
@@ -202,15 +206,15 @@ class DataLib:
         Important: Objects should contain Schema info!
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             query (str): select query
 
         Returns:
-            list[RealDictRow] | None: list[dict]
+            list[DictRow] | None: list[dict]
         """
-        drows: list[RealDictRow] | None = []
+        drows: list[DictRow] | None = []
 
-        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+        with conn.cursor(row_factory=dict_row) as cursor:
             try:
                 cursor.execute(query)
                 drows = cursor.fetchall()
@@ -229,7 +233,7 @@ class DataLib:
     @staticmethod
     def query_return_dict_in_one(
         query: str,
-    ) -> list[RealDictRow] | None:
+    ) -> list[DictRow] | None:
         """
         Does a query that returns rows, and formats each row
         as a `dict` of column w. values.
@@ -241,9 +245,9 @@ class DataLib:
             query (str): select query
 
         Returns:
-            list[RealDictRow] | None: list[dict]
+            list[DictRow] | None: list[dict]
         """
-        drows: list[RealDictRow] | None = []
+        drows: list[DictRow] | None = []
         conn = DataLib.connection_make()
         if not conn:  # pragma: no cover
             raise DatabaseException("Connection failed", "")
@@ -268,9 +272,9 @@ class DataLib:
             query (str): select query
 
         Returns:
-            list[RealDictRow] | None: list[dict]
+            list[DictRow] | None: list[dict]
         """
-        drows: list[RealDictRow] | None = []
+        drows: list[DictRow] | None = []
         conn = DataLib.connection_make()
         if not conn:  # pragma: no cover
             raise DatabaseException("Connection failed", "")
@@ -309,7 +313,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_execute(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         procedure_name: str,
         args: tuple,
         schema: str = "public",
@@ -319,7 +323,7 @@ class DataLib:
         Rollsback on failure
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             procedure_name (str): stored procedure name w. schema
             args (tuple): args list
             schema (str): schema
@@ -384,7 +388,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_query(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         procedure_name: str,
         args: tuple,
         schema: str,
@@ -393,7 +397,7 @@ class DataLib:
         execute stored procedure returning rows
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             procedure_name (str): stored procedure name
             args (tuple): args list
             schema (str): schema
@@ -401,9 +405,9 @@ class DataLib:
         Returns:
             list[dict], empty if no matches, None on error
         """
-        drows: list[RealDictRow] | None
+        drows: list[DictRow] | None
         query = DataLib.stored_procedure_make_query(procedure_name, args, schema)
-        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+        with conn.cursor(row_factory=dict_row) as cursor:
             try:
                 cursor.execute(query, args)
                 drows = cursor.fetchall()
@@ -419,7 +423,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_args_list(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         procedure_name: str,
         schema: str,
     ) -> str | None:
@@ -454,7 +458,7 @@ class DataLib:
 
     @staticmethod
     def stored_procedure_drop(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         procedure_name,
         schema: str,
     ) -> bool:
@@ -469,7 +473,7 @@ class DataLib:
 
     @staticmethod
     def table_exists(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         table: str,
         schema: str = "public",
     ) -> bool:
@@ -477,7 +481,7 @@ class DataLib:
         _summary_
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             table (str): table name
             schema (str): schema
 
@@ -493,7 +497,7 @@ class DataLib:
 
     @staticmethod
     def table_create(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         table: str,
         columns: list[str],
         schema: str = "public",
@@ -502,7 +506,7 @@ class DataLib:
         Creates a table for testing
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             table (str): table name
             columns (list[str]): array of column definitions
             schema (str): (default: public)
@@ -531,7 +535,7 @@ class DataLib:
 
     @staticmethod
     def table_drop(
-        conn: psycopg3.extensions.connection,
+        conn: psycopg.extensions.connection,
         table: str,
         schema: str = "public",
     ) -> bool:
@@ -539,7 +543,7 @@ class DataLib:
         Drop a table if it exists
 
         Args:
-            conn (psycopg3.extensions.connection): connection
+            conn (psycopg.extensions.connection): connection
             table (str): table name
             schema (str, optional): Defaults to "public".
 
@@ -554,7 +558,7 @@ class DataLib:
         return True
 
     @staticmethod
-    def first_value(drows: list[RealDictRow] | None) -> Any:
+    def first_value(drows: list[DictRow] | None) -> Any:
         if not drows:
             return None
 
@@ -565,7 +569,7 @@ class DataLib:
         return first_val
 
     @staticmethod
-    def has_rows(drows: list[RealDictRow] | None) -> bool:
+    def has_rows(drows: list[DictRow] | None) -> bool:
         if not drows:
             return False
         if len(drows) > 0:
