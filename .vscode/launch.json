@@ -5,12 +5,17 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "uv run main.py",
+      "name": "uv sync + run item_organizer.main",
       "type": "debugpy",
       "request": "launch",
-      "program": "${workspaceFolder}\\src\\item_organizer\\main.py",
-      "python": "${workspaceFolder}/.venv/Scripts/python.exe", // Points directly to uv's venv
-      "console": "integratedTerminal"
+      "module": "item_organizer.main",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "uv: sync",
+      "console": "integratedTerminal",
+      "env": {
+        "IOR_APP_PORT": "8097"
+      }
     }
   ]
 }
