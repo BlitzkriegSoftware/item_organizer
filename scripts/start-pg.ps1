@@ -111,8 +111,7 @@ if ($null -eq $GIT_ROOT) {
 
 [bool]$da = Get-DockerRunning
 if (! $da) {
-	Write-Error "docker must be running 1st"
-	return 1;
+	Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
 }
 
 # [bool]$isBlocked = Get-PortBlocked -TEST_PORTt $DB_PORT;

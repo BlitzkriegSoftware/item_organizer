@@ -1,4 +1,5 @@
 # item_organizer
+
 An open source easy to run item organizer for backlog management
 
 - [item\_organizer](#item_organizer)
@@ -10,6 +11,9 @@ An open source easy to run item organizer for backlog management
     - [Setup Python](#setup-python)
     - [Make sure Docker is running](#make-sure-docker-is-running)
     - [Start Postgres \& Plug-ins, and program](#start-postgres--plug-ins-and-program)
+    - [Create SQL Objects](#create-sql-objects)
+    - [Test to see all is well](#test-to-see-all-is-well)
+  - [Run the app](#run-the-app)
   - [Project Organization](#project-organization-1)
   - [Documentation: Sphinx](#documentation-sphinx)
     - [Clean output folder](#clean-output-folder)
@@ -26,8 +30,8 @@ An open source easy to run item organizer for backlog management
 
 Classic Python + Postgres
 
-| Folder | Purpose |
-| :--- |:--- |
+| Folder  | Purpose                                   |
+| :------ | :---------------------------------------- |
 | .github | Github Automations and Templates (ignore) |
 
 ## Environment Variables
@@ -66,7 +70,25 @@ Docker must be running
 ### Start Postgres & Plug-ins, and program
 
 ```powershell
-.\start-pg.ps1
+.\scripts\start-pg.ps1
+```
+
+### Create SQL Objects
+
+```powershell
+.\scripts\scripts/make-itemorg.ps1
+```
+
+### Test to see all is well
+
+```powershell
+.\scripts\test_all.ps1
+```
+
+## Run the app
+
+```powershell
+uv run src\item_organizer\main.py
 ```
 
 ## Project Organization
@@ -109,7 +131,7 @@ openssl rand -hex 32
 
 ### Markdown and highlights
 
-`pygments` and `markdown` are installed via `uv`. 
+`pygments` and `markdown` are installed via `uv`.
 
 Styles were generated as the default using
 

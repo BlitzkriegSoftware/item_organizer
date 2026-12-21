@@ -1,17 +1,13 @@
+import os
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+import uvicorn
 from varname import nameof
 
 from app_logger.applogger import AppLogger
-import json
-import os
-from pathlib import Path
-from typing import List
-from pydantic import BaseModel, field_validator
-from fastapi.responses import HTMLResponse
-from fastapi import FastAPI, Request, Response
-from fastapi.middleware.cors import CORSMiddleware
-from functools import cache
-import uvicorn
 
 from item_organizer.routers.dialog_router import DialogRouter
 from item_organizer.routers.home_router import HomeRouter
