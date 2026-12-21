@@ -27,6 +27,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage>=7.16.0",
+    "debugpy>=1.8.23",
     "faker>=40.38.0",
     "hatchling>=1.32.0",
     "pytest>=9.1.1",
