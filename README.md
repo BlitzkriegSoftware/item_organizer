@@ -88,7 +88,7 @@ Docker must be running
 ## Run the app
 
 ```powershell
-uv run src\item_organizer\main.py
+scripts\app-run.ps1
 ```
 
 ## Project Organization
