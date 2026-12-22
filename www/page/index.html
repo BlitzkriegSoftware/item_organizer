@@ -47,7 +47,13 @@
     <!-- Main Container -->
     <div class="container-fluid">
       <div class="iformwhole">
-        <form>
+        <form
+          hx-target="#iformwhole"
+          hx-swap="innerHTML"
+          hx-post="/v1/login"
+          hx-target-4*="#result"
+          hx-target-5*="#result"
+        >
           <div class="row">
             <div class="col-auto text-end">
               <img
