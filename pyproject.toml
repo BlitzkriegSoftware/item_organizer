@@ -51,6 +51,7 @@ packages = [
     "src/data_lib", 
     "src/item_organizer", 
     "src/jwt_lib",
+    "src/page_helpers",
     "src/link_helpers",
     "src/security_lib",
     "src/test_helpers",

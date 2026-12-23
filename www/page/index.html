@@ -5,11 +5,7 @@
     <!-- <base href="http://localhost:8089" /> -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="icon"
-      href="https://raw.githubusercontent.com/BlitzkriegSoftware/item_organizer/refs/heads/main/www/asset/favicon.ico"
-      type="image/x-icon"
-    />
+    <link rel="icon" href="www/asset/images/favicon.ico" type="image/x-icon" />
     <title>Blitzkrieg Software: item organizer</title>
 
     <!-- Roboto -->
@@ -46,11 +42,11 @@
     </header>
     <!-- Main Container -->
     <div class="container-fluid">
-      <div class="iformwhole">
+      <div class="iformwhole" id="FormHolder">
         <form
-          hx-target="#iformwhole"
+          hx-target="#FormHolder"
           hx-swap="innerHTML"
-          hx-post="/v1/login"
+          hx-post="/v1/login/"
           hx-target-4*="#result"
           hx-target-5*="#result"
         >

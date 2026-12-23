@@ -7,7 +7,7 @@ from varname import nameof
 
 from app_exceptions.configuration_exception import ConfigurationException
 from app_exceptions.db_exception import DatabaseException
-from src.app_logger.applogger import AppLogger
+from app_logger.applogger import AppLogger
 
 
 class DataLib:

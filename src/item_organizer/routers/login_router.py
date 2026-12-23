@@ -1,43 +1,43 @@
-from pathlib import Path
-
-from fastapi import APIRouter, Form, HTTPException, status
+from fastapi import APIRouter, Form, status
+from fastapi.responses import HTMLResponse
 
 from typing import Annotated
 from varname import nameof
 
 from item_organizer.middleware.logging_route import LoggingRoute
-from src.biz_logic.user_manager import UserManager
-from src.app_logger.applogger import AppLogger
-from src.page_helpers.content_helpers import ContentHelper
+from biz_logic.user_manager import UserManager
+from app_logger.applogger import AppLogger
+from page_helpers.content_helpers import ContentHelper
 
 LoginRouter = APIRouter(prefix="/v1/login", tags=["login"], route_class=LoggingRoute)
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-
-@LoginRouter.post("/")
+@LoginRouter.post("")
 async def login(
-    iEmail: Annotated[str, Form()],
-    iPassword: Annotated[str, Form()],
-    status_code=status.HTTP_200_OK,
-) -> str:
+    iEmail: Annotated[str, Form()] = "",
+    iPassword: Annotated[str, Form()] = "",
+) -> HTMLResponse:
     if not iEmail:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=f"Missing {nameof(iEmail)}"
+        return HTMLResponse(
+            content=f"Missing {nameof(iEmail)}",
+            status_code=status.HTTP_400_BAD_REQUEST,
         )
 
     if not iPassword:
-        raise HTTPException(
+        return HTMLResponse(
+            content=f"Missing {nameof(iPassword)}",
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Missing {nameof(iPassword)}",
         )
 
     try:
         UserManager.login(iEmail, iPassword)
     except Exception as ex:
         AppLogger.log_exception(nameof(login), ex)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized"
+        return HTMLResponse(
+            content="Unauthorized",
+            status_code=status.HTTP_401_UNAUTHORIZED,
         )
 
-    return ContentHelper.main_form()
+    return HTMLResponse(
+        content=ContentHelper.main_form(), status_code=status.HTTP_200_OK
+    )
